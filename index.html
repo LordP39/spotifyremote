@@ -3,37 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Big Buttons for Spotify</title>
 <style>
-:root{--bg:#eef1f6;--ink:#101828;--side:#2447d8;--on-side:#fff;--vol:#cfd6e4;--play:#ffc61a;--on-play:#101828;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1220;--ink:#f4f6fb;--side:#3a5cf0;--vol:#242d44;color-scheme:dark}}
+:root{--bg:#0d1220;--ink:#f4f6fb;--side:#3a5cf0;--low:#242d44;--play:#ffc61a;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
-button{font:inherit;font-weight:800;border:0;border-radius:24px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;background:var(--vol);color:var(--ink)}
-button:active{filter:brightness(.8);transform:scale(.98)}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--low);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:0;font-size:clamp(1.2rem,3vw,2rem)}
+button.down{filter:brightness(1.4)}
 button:focus-visible{outline:5px solid var(--ink);outline-offset:-8px}
-svg{width:45%;height:60%;fill:currentColor;pointer-events:none}
-#player{height:100%;display:grid;gap:10px;padding:10px;grid-template:"now now" auto "play play" 2fr "prev next" 1.3fr "down up" 1fr / 1fr 1fr}
-#now{grid-area:now;min-width:0;padding:6px 8px}
-#title{font-size:clamp(1.6rem,7vw,3rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sub{font-size:1.2rem;min-height:1.4em}
-#play{grid-area:play;background:var(--play);color:var(--on-play)}
-#prev{grid-area:prev;background:var(--side);color:var(--on-side)}
-#next{grid-area:next;background:var(--side);color:var(--on-side)}
-#down{grid-area:down;font-size:2rem}#up{grid-area:up;font-size:2rem}
-@media (orientation:landscape){#player{grid-template:"now now now now" auto "prev play play next" 2fr "down down up up" 1fr / 1fr 1fr 1fr 1fr}}
+svg{height:50%;max-height:110px;width:80%;fill:currentColor;pointer-events:none}
+.line{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+#player{height:100%;display:grid;gap:14px;padding:14px;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto minmax(0,2fr) minmax(0,1.2fr)}
+#now,#bar{grid-column:1/-1;min-width:0}
+#title{font-size:clamp(2.4rem,7vw,5rem);line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sub{font-size:1.5rem;min-height:1.4em}
+#bar{display:flex;align-items:center;gap:14px;font-size:1.5rem}
+#seek{flex:1;-webkit-appearance:none;appearance:none;height:56px;background:transparent}
+#seek::-webkit-slider-runnable-track{height:28px;border-radius:14px;background:var(--low)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:56px;height:56px;margin-top:-14px;border-radius:50%;background:var(--play)}
+#prev,#next{background:var(--side);color:#fff}
+#play{background:var(--play);color:#101828}
+#play svg{max-height:200px}
 #setup{max-width:34rem;margin:auto;padding:24px;display:grid;gap:16px;line-height:1.5}
-input{font:inherit;padding:16px;border-radius:12px;border:2px solid var(--side);background:var(--bg);color:var(--ink);width:100%}
-#login{padding:24px;font-size:1.5rem;background:var(--play);color:var(--on-play)}
-code{overflow-wrap:anywhere;font-weight:700}
+input#cid{font:inherit;padding:16px;border-radius:12px;border:2px solid var(--side);background:var(--bg);color:var(--ink);width:100%;-webkit-user-select:text;user-select:text}
+#login{padding:24px;font-size:1.5rem;background:var(--play);color:#101828}
+code{overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 </style>
 </head>
 <body>
 <main id="setup" hidden>
   <h1>Connect Spotify</h1>
-  <p>At developer.spotify.com, create an app with Web API ticked. Add this exact Redirect URI:</p>
+  <p>Your Spotify app needs this exact Redirect URI:</p>
   <code id="uri"></code>
   <input id="cid" placeholder="Paste your Client ID" autocomplete="off" aria-label="Client ID">
   <button id="login">Connect</button>
@@ -41,11 +45,13 @@ code{overflow-wrap:anywhere;font-weight:700}
 </main>
 <main id="player" hidden>
   <div id="now" aria-live="polite"><h1 id="title">Loading…</h1><p id="sub"></p></div>
+  <div id="bar"><span id="at">0:00</span><input id="seek" type="range" min="0" max="1" value="0" aria-label="Position in song"><span id="len">0:00</span></div>
+  <button id="prev"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg>Previous</button>
   <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4v16l13-8z"/></svg></button>
-  <button id="prev" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
-  <button id="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-  <button id="down">Volume −</button>
-  <button id="up">Volume +</button>
+  <button id="next"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg>Next</button>
+  <button id="back"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg>−10s</button>
+  <button id="again"><svg class="line" viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 5M4 4v6h6"/></svg>Start again</button>
+  <button id="fwd"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>+10s</button>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -55,9 +61,8 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
   del: k => { try { localStorage.removeItem(k); } catch {} }
 };
-let playing = false, volume = null, device = null, refreshing = null;
-
-const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let playing = false, device = null, refreshing = null, pos = 0, len = 0, dragging = false, last = Date.now();
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 
 async function login() {
   const id = $('cid').value.trim();
@@ -72,12 +77,21 @@ async function login() {
   });
 }
 
+function signOut() {
+  store.del('refresh');
+  $('player').hidden = true; $('setup').hidden = false;
+  $('err').textContent = 'Sign-in has expired. Tap Connect.';
+}
+
 async function token(params) {
   const r = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST', body: new URLSearchParams({ client_id: store.get('cid'), ...params })
   });
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error_description || d.error);
+  if (!r.ok) {
+    if (d.error === 'invalid_grant') signOut();
+    throw new Error(d.error_description || d.error);
+  }
   store.set('access', d.access_token);
   store.set('expires', Date.now() + (d.expires_in - 60) * 1000);
   if (d.refresh_token) store.set('refresh', d.refresh_token);
@@ -97,9 +111,14 @@ async function api(path, method = 'GET') {
   try { return JSON.parse(text); } catch { return null; }
 }
 
+const time = ms => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+
 function draw() {
   $('icon').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z');
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  if (dragging) return;
+  $('seek').max = len || 1; $('seek').value = pos;
+  $('at').textContent = time(pos); $('len').textContent = time(len);
 }
 
 async function refresh() {
@@ -107,24 +126,21 @@ async function refresh() {
     const s = await api('?additional_types=track,episode');
     playing = !!s?.is_playing;
     device = s?.device?.id || device;
-    volume = s?.device?.supports_volume === false ? null : s?.device?.volume_percent ?? null;
+    pos = s?.progress_ms || 0;
+    len = s?.item?.duration_ms || 0;
     $('title').textContent = s?.item?.name || 'Nothing playing';
     $('sub').textContent = s?.item
       ? (s.item.artists?.map(a => a.name).join(', ') || s.item.show?.name || '')
-      : 'Open Spotify on a device, then press play';
-    $('down').disabled = $('up').disabled = !!s && volume === null;
+      : 'Open Spotify, play something, then come back';
     draw();
   } catch (e) { $('sub').textContent = e.message; }
 }
 
 async function act(fn) {
-  navigator.vibrate?.(30);
-  try {
-    await fn();
-    setTimeout(refresh, 600);
-  } catch (e) {
-    $('sub').textContent = e.status === 404 ? 'Open Spotify on a device, then try again'
-      : e.status === 403 ? 'Spotify refused. Check Premium and device support' : e.message;
+  try { await fn(); setTimeout(refresh, 700); }
+  catch (e) {
+    $('sub').textContent = e.status === 404 ? 'Open Spotify, play something, then come back'
+      : e.status === 403 ? 'Spotify would not do that' : e.message;
   }
 }
 
@@ -143,26 +159,50 @@ async function toggle() {
   playing = !playing; draw();
 }
 
-async function step(n) {
-  if (volume === null) return;
-  volume = Math.max(0, Math.min(100, volume + n));
-  $('sub').textContent = 'Volume ' + volume + '%';
-  await api('/volume?volume_percent=' + volume, 'PUT');
+async function seekTo(ms) {
+  pos = Math.round(Math.max(0, Math.min(len - 1000, ms)));
+  draw();
+  await api('/seek?position_ms=' + Math.max(0, pos), 'PUT');
 }
 
-$('play').onclick = () => act(toggle);
-$('next').onclick = () => act(() => api('/next', 'POST'));
-$('prev').onclick = () => act(() => api('/previous', 'POST'));
-$('down').onclick = () => act(() => step(-10));
-$('up').onclick = () => act(() => step(10));
+// Acts when the finger lifts, so a long press counts as one tap.
+function press(id, fn) {
+  const el = $(id);
+  let used = 0;
+  const run = () => {
+    if (Date.now() - used < 800) return;
+    used = Date.now();
+    act(fn);
+  };
+  el.addEventListener('pointerdown', e => { el.classList.add('down'); el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerup', () => { if (el.classList.contains('down')) run(); el.classList.remove('down'); });
+  el.addEventListener('pointercancel', () => el.classList.remove('down'));
+  el.addEventListener('click', e => { if (e.detail === 0) run(); });
+}
+document.addEventListener('contextmenu', e => { if (e.target.id !== 'cid') e.preventDefault(); });
+
+press('play', toggle);
+press('next', () => api('/next', 'POST'));
+press('prev', () => api('/previous', 'POST'));
+press('back', () => seekTo(pos - 10000));
+press('fwd', () => seekTo(pos + 10000));
+press('again', () => seekTo(0));
+$('seek').addEventListener('input', () => { dragging = true; $('at').textContent = time(Number($('seek').value)); });
+$('seek').addEventListener('change', () => { dragging = false; act(() => seekTo(Number($('seek').value))); });
 $('login').onclick = login;
 
 const awake = () => navigator.wakeLock?.request('screen').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (!$('player').hidden) refresh(); } });
+setInterval(() => {
+  const now = Date.now();
+  if (playing) { pos = Math.min(len, pos + now - last); draw(); }
+  last = now;
+}, 500);
 
 (async () => {
   $('uri').textContent = redirect;
   $('cid').value = store.get('cid') || '';
+  setInterval(() => { if (!document.hidden && !$('player').hidden) refresh(); }, 5000);
   const code = new URLSearchParams(location.search).get('code');
   if (code) {
     history.replaceState(null, '', redirect);
@@ -172,7 +212,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { aw
   const ready = !!store.get('refresh');
   $('player').hidden = !ready;
   $('setup').hidden = ready;
-  if (ready) { awake(); refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 5000); }
+  if (ready) { awake(); refresh(); }
 })();
 </script>
 </body>
